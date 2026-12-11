@@ -1,3 +1,4 @@
+
 export class AppError extends Error {
     public readonly statusCode: number;
     public readonly errorCode: string;
@@ -13,7 +14,7 @@ export class AppError extends Error {
         this.statusCode = statusCode;
         this.errorCode = errorCode;
         this.isOperational = isOperational;
-        
+
         Error.captureStackTrace(this, this.constructor);
         Object.setPrototypeOf(this, new.target.prototype);
     }
@@ -21,8 +22,10 @@ export class AppError extends Error {
 
 export class NotFoundError extends AppError {
     constructor(resource: string, id?: string | number) {
-        const message = id 
-            ? `${resource} with ID idnotfound`:`{resource} not found`;
+        const message = id !== undefined
+            ? `${resource} with ID ${id} not found`
+            : `${resource} not found`;
+
         super(message, 404, 'NOT_FOUND');
     }
 }
@@ -32,6 +35,7 @@ export class BadRequestError extends AppError {
         super(message, 400, 'BAD_REQUEST');
     }
 }
+
 export class ValidationError extends AppError {
     public readonly details: any;
 

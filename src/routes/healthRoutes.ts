@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { AppDataSource } from '../config/data-source';
 
@@ -10,20 +11,21 @@ healthRoutes.get('/', async (req, res) => {
         timestamp: Date.now(),
         database: 'unknown',
     };
-    
+
     try {
         await AppDataSource.query('SELECT 1');
+
         healthCheck.database = 'connected';
-        
-        res.status(200).json({
+
+        return res.status(200).json({
             success: true,
             data: healthCheck,
         });
     } catch (error) {
         healthCheck.status = 'ERROR';
         healthCheck.database = 'disconnected';
-        
-        res.status(503).json({
+
+        return res.status(503).json({
             success: false,
             data: healthCheck,
             error: {
