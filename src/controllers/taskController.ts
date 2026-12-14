@@ -15,11 +15,13 @@ export class TaskController {
     // GET ALL TASKS
     static async getAll(req: Request, res: Response) {
         const userId = Number(req.user?.userId);
+        const isAdmin = req.user?.role === 'admin';
 
-        const tasks = await TaskService.findAll(userId);
+        const tasks = await TaskService.findAll(userId, isAdmin);
 
         logger.info('Tasks retrieved', {
             userId,
+            isAdmin,
             count: tasks.length
         });
 
@@ -30,21 +32,36 @@ export class TaskController {
     static async getById(req: Request, res: Response) {
         const userId = Number(req.user?.userId);
         const id = Number(req.params.id);
+        const isAdmin = req.user?.role === 'admin';
 
-        const task = await TaskService.findById(id, userId);
+        const task = await TaskService.findById(
+            id,
+            userId,
+            isAdmin
+        );
 
         sendSuccess(res, task);
     }
 
     // CREATE TASK
+    // Admin can assign to another user.
+    // Regular User creates a task for themselves.
     static async create(req: Request, res: Response) {
         const userId = Number(req.user?.userId);
+        const isAdmin = req.user?.role === 'admin';
 
-        const task = await TaskService.create(userId, req.body);
+        const task = isAdmin && req.body.assignedUserId
+            ? await TaskService.createForUser(
+                Number(req.body.assignedUserId),
+                req.body
+            )
+            : await TaskService.create(userId, req.body);
 
         logger.info('Task created', {
             taskId: task.id,
-            userId
+            userId,
+            assignedUserId: task.userId,
+            isAdmin
         });
 
         sendCreated(res, task, 'Task created successfully');
@@ -54,11 +71,18 @@ export class TaskController {
     static async update(req: Request, res: Response) {
         const userId = Number(req.user?.userId);
         const id = Number(req.params.id);
+        const isAdmin = req.user?.role === 'admin';
 
         const task = await TaskService.update(
             id,
             userId,
-            req.body
+            {
+                ...req.body,
+                assignedUserId: isAdmin
+                    ? req.body.assignedUserId
+                    : undefined
+            },
+            isAdmin
         );
 
         sendSuccess(res, task, 'Task updated successfully');
@@ -68,12 +92,14 @@ export class TaskController {
     static async delete(req: Request, res: Response) {
         const userId = Number(req.user?.userId);
         const id = Number(req.params.id);
+        const isAdmin = req.user?.role === 'admin';
 
-        await TaskService.delete(id, userId);
+        await TaskService.delete(id, userId, isAdmin);
 
         logger.info('Task deleted', {
             taskId: id,
-            userId
+            userId,
+            isAdmin
         });
 
         sendNoContent(res);

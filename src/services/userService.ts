@@ -16,6 +16,7 @@ const ALLOWED_SORT_FIELDS = [
     'id',
     'name',
     'email',
+    'role',
     'isActive',
     'age',
     'createdAt',
@@ -80,6 +81,8 @@ function isUniqueViolation(err: unknown): boolean {
 }
 
 export class UserService {
+
+    // GET ALL USERS
     static async findAll(
         options: FindAllOptions
     ): Promise<[User[], number]> {
@@ -102,6 +105,7 @@ export class UserService {
         });
     }
 
+    // GET USER BY ID
     static async findById(id: number): Promise<User> {
         const user = await userRepository.findOne({
             where: { id },
@@ -115,6 +119,8 @@ export class UserService {
         return user;
     }
 
+    // NORMAL USER REGISTRATION
+    // Existing email verification flow remains unchanged.
     static async create(data: CreateUserInput): Promise<User> {
         const normalizedEmail = data.email.trim().toLowerCase();
 
@@ -138,12 +144,13 @@ export class UserService {
             age: data.age,
             role: 'user',
             isActive: true,
+            isVerified: false,
         });
 
         try {
             const savedUser = await userRepository.save(user);
 
-            logger.info('User created', {
+            logger.info('User registered', {
                 userId: savedUser.id,
             });
 
@@ -159,6 +166,57 @@ export class UserService {
         }
     }
 
+    // ADMIN CREATES A USER
+    // Admin-created users are automatically verified.
+    // They are still regular users, not administrators.
+    static async createByAdmin(
+        data: CreateUserInput
+    ): Promise<User> {
+        const normalizedEmail = data.email.trim().toLowerCase();
+
+        const existing = await userRepository.findOne({
+            where: { email: normalizedEmail },
+            select: { id: true },
+        });
+
+        if (existing) {
+            throw new ConflictError(
+                'A user with this email already exists'
+            );
+        }
+
+        const hashedPassword = await bcrypt.hash(data.password, 10);
+
+        const user = userRepository.create({
+            name: data.name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            age: data.age,
+            role: 'user',
+            isActive: true,
+            isVerified: true,
+        });
+
+        try {
+            const savedUser = await userRepository.save(user);
+
+            logger.info('User created by admin', {
+                userId: savedUser.id,
+            });
+
+            return sanitizeUser(savedUser);
+        } catch (err) {
+            if (isUniqueViolation(err)) {
+                throw new ConflictError(
+                    'A user with this email already exists'
+                );
+            }
+
+            throw err;
+        }
+    }
+
+    // UPDATE USER
     static async update(
         id: number,
         data: UpdateUserInput
@@ -242,6 +300,7 @@ export class UserService {
         }
     }
 
+    // DELETE USER
     static async delete(id: number): Promise<void> {
         const user = await userRepository.findOne({
             where: { id },

@@ -13,7 +13,10 @@ const envSchema = Joi.object({
     DB_USERNAME: Joi.string().required(),
     DB_PASSWORD: Joi.string().required(),
     DB_DATABASE: Joi.string().required(),
-    FRONTEND_URL: Joi.string().trim().uri().default('http://localhost:4200'),
+    DB_SSL: Joi.boolean().default(false),
+
+
+     FRONTEND_URL: Joi.string().uri().required(),
 
     // JWT configuration
     JWT_SECRET: Joi.string().min(32).required(),
@@ -47,6 +50,7 @@ export const config = {
         username: env.DB_USERNAME,
         password: env.DB_PASSWORD,
         database: env.DB_DATABASE,
+        ssl: env.DB_SSL, 
     },
     frontendUrl: String(env.FRONTEND_URL).trim(),
 

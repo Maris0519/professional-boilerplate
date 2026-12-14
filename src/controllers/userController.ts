@@ -14,6 +14,8 @@ import { ForbiddenError, UnauthorizedError } from '../utils/errors';
 const logger = createLogger('UserController');
 
 export class UserController {
+
+    // GET ALL USERS
     static async getAll(req: Request, res: Response) {
         const {
             page = 1,
@@ -44,6 +46,7 @@ export class UserController {
         sendPaginated(res, users, meta);
     }
 
+    // GET USER BY ID
     static async getById(req: Request, res: Response) {
         const id = Number(req.params.id);
 
@@ -54,12 +57,24 @@ export class UserController {
         sendSuccess(res, user);
     }
 
+    // ADMIN CREATES A VERIFIED USER
     static async create(req: Request, res: Response) {
-        const user = await UserService.create(req.body);
+        if (!req.user) {
+            throw new UnauthorizedError();
+        }
 
-        logger.info('User created', {
+        if (req.user.role !== 'admin') {
+            throw new ForbiddenError(
+                'Only administrators can create users'
+            );
+        }
+
+        const user = await UserService.createByAdmin(req.body);
+
+        logger.info('User created by admin', {
             userId: user.id,
             email: user.email,
+            adminId: req.user.userId,
         });
 
         sendCreated(
@@ -69,6 +84,7 @@ export class UserController {
         );
     }
 
+    // UPDATE USER
     static async update(req: Request, res: Response) {
         if (!req.user) {
             throw new UnauthorizedError();
@@ -96,6 +112,7 @@ export class UserController {
         );
     }
 
+    // DELETE USER
     static async delete(req: Request, res: Response) {
         if (!req.user) {
             throw new UnauthorizedError();

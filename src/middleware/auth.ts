@@ -21,11 +21,12 @@ declare global {
     }
 }
 
+// AUTHENTICATION MIDDLEWARE
 export const authMiddleware = async (
     req: Request,
     res: Response,
     next: NextFunction
-) => {
+): Promise<void> => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -53,6 +54,7 @@ export const authMiddleware = async (
         });
 
         next();
+
     } catch (error) {
         if (
             error instanceof UnauthorizedError ||
@@ -64,26 +66,30 @@ export const authMiddleware = async (
             });
 
             next(error);
-        } else {
-            logger.error('Auth middleware error', { error });
-            next(new UnauthorizedError('Authentication failed'));
+            return;
         }
+
+        logger.error('Auth middleware error', { error });
+
+        next(new UnauthorizedError('Authentication failed'));
     }
 };
 
+// ADMIN AUTHORIZATION MIDDLEWARE
 export const requireAdmin = (
     req: Request,
     res: Response,
     next: NextFunction
-) => {
+): void => {
+
     if (!req.user) {
-        return next(new UnauthorizedError());
+        next(new UnauthorizedError());
+        return;
     }
 
     if (req.user.role !== 'admin') {
-        return next(
-            new ForbiddenError('Admin access is required')
-        );
+        next(new ForbiddenError('Admin access is required'));
+        return;
     }
 
     next();

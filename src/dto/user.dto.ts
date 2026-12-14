@@ -57,7 +57,16 @@ export const paginationQuerySchema = Joi.object({
     page: Joi.number().integer().min(1).default(1),
     limit: Joi.number().integer().min(1).max(100).default(10),
     sort: Joi.string()
-        .valid('id', 'createdAt', 'updatedAt', 'name', 'email', 'isActive', 'age')
+        .valid(
+            'id',
+            'createdAt',
+            'updatedAt',
+            'name',
+            'email',
+            'role',
+            'isActive',
+            'age'
+        )
         .default('createdAt'),
     order: Joi.string().valid('ASC', 'DESC').default('DESC'),
 });
